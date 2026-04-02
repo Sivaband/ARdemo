@@ -96,8 +96,8 @@ class _ARScreenState extends State<ARScreen> {
       _showSnackBar("No surface detected. Placing in front...");
 
       final newNode = ARNode(
-        type: NodeType.webGLB,
-        uri: ARHelpers.getModelUri(_selectedModel),
+       type: NodeType.localGLTF2,
+       uri: "assets/models/indian_jewellery.glb",
         scale: vector.Vector3(0.5, 0.5, 0.5),
         position: vector.Vector3(0.0, -0.3, -0.8), // 👈 in front of camera
       );
