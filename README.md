@@ -1,180 +1,123 @@
-# AR Demo — Flutter Augmented Reality App
+# 💎 Necklace AR – Flutter Face Detection App
 
-A fully functional Flutter AR application using **ar_flutter_plugin** that lets users detect real-world surfaces and place interactive 3D objects on them.
+A real-time AR necklace try-on app using **Google ML Kit Face Detection** and Flutter's **camera** plugin.
 
 ---
 
 ## Features
 
-| Feature | Description |
-|---|---|
-| 📷 **Camera AR View** | Full-screen live camera feed with AR rendering |
-| 🔍 **Plane Detection** | Detects horizontal & vertical flat surfaces |
-| 👆 **Tap to Place** | Tap detected planes to place 3D GLB models |
-| 🎯 **5 Model Choices** | Duck, Box, Avocado, Helmet, Lantern |
-| ↩️ **Undo** | Remove the last placed object |
-| 🗑️ **Reset Scene** | Clear all objects at once |
-| 🔒 **Permission Handling** | Graceful camera permission request on splash |
-| 📱 **Clean UI** | AppBar, status banner, model picker, action buttons |
+- 📷 Live camera preview (front & back camera supported)
+- 🤖 Real-time face detection via Google ML Kit
+- 👁️ Face landmark tracking (eyes, nose, mouth, ears)
+- 📍 Neck position estimated from face bounding box
+- 💍 Necklace overlay scaled proportionally to face size
+- 🔄 Necklace moves in real-time as face moves
+- 🎨 Beautiful vector necklace fallback (no asset needed)
+- 🔀 Camera flip button
 
 ---
 
 ## Project Structure
 
 ```
-ar_demo/
-├── lib/
-│   ├── main.dart                   # App entry point, theme, routing
-│   ├── screens/
-│   │   ├── splash_screen.dart      # Permission request + loading
-│   │   └── ar_screen.dart          # Core AR view + tap-to-place logic
-│   ├── widgets/
-│   │   ├── ar_status_banner.dart   # Animated top status message
-│   │   └── ar_control_panel.dart   # Bottom model picker + action buttons
-│   └── utils/
-│       └── ar_helpers.dart         # Model URIs, scales, utility methods
-├── assets/
-│   └── models/                     # (Optional) local .glb model files
-├── android/
-│   ├── app/
-│   │   ├── build.gradle            # ARCore dependency, minSdk 24
-│   │   └── src/main/
-│   │       └── AndroidManifest.xml # Camera + internet permissions, ARCore meta-data
-│   ├── build.gradle
-│   ├── gradle.properties
-│   └── settings.gradle
-├── ios/
-│   ├── Runner/
-│   │   └── Info.plist              # NSCameraUsageDescription, ARKit requirement
-│   └── Podfile                     # iOS 13+ for ARKit
-├── pubspec.yaml
-└── analysis_options.yaml
+lib/
+├── main.dart                        # App entry point
+├── screens/
+│   └── camera_screen.dart           # Main UI: camera + overlay
+├── painters/
+│   └── face_overlay_painter.dart    # CustomPainter: necklace + landmarks
+├── services/
+│   └── face_detection_service.dart  # ML Kit face detector wrapper
+└── utils/
+    └── coordinate_translator.dart   # Image → screen coordinate mapping
 ```
 
 ---
 
-## Requirements
+## Setup Instructions
 
-### Flutter
-- Flutter **3.10+** (stable)
-- Dart **3.0+**
+### 1. Flutter SDK
+Requires Flutter **3.10+** and Dart **3.0+**.
 
-### Android
-| Requirement | Value |
-|---|---|
-| Minimum SDK | **24** (Android 7.0) — required by ARCore |
-| Target SDK | 34 |
-| ARCore | Auto-installed from Play Store on first run |
-
-### iOS
-| Requirement | Value |
-|---|---|
-| Minimum iOS | **13.0** — required by ARKit |
-| Device | ARKit-capable device (iPhone 6s or later) |
-| Simulator | ❌ Does **not** work — requires physical device |
-
----
-
-## Getting Started
-
-### 1. Clone & Install
-
+### 2. Install dependencies
 ```bash
-git clone <repo-url>
-cd ar_demo
 flutter pub get
 ```
 
-### 2. iOS Setup (Mac only)
+### 3. Add necklace PNG asset (optional)
+Place your necklace image at:
+```
+assets/images/necklace.png
+```
+- Use a **PNG with transparent background**
+- Recommended size: 800×400 px (landscape)
+- The app works without it — a vector gold necklace is drawn as fallback
 
+### 4. Android setup
+- `minSdkVersion`: **21** (set in `android/app/build.gradle`)
+- Camera & ML Kit permissions are declared in `AndroidManifest.xml`
+
+In `android/app/build.gradle`:
+```gradle
+android {
+    defaultConfig {
+        minSdkVersion 21
+        targetSdkVersion 34
+    }
+}
+```
+
+### 5. iOS setup
+- iOS **12.0+** minimum
+- Camera permission string set in `Info.plist`
+
+In `ios/Podfile`:
+```ruby
+platform :ios, '12.0'
+```
+
+### 6. Run
 ```bash
-cd ios
-pod install
-cd ..
-```
-
-### 3. Run on Device
-
-> ⚠️ **AR does not work on simulators/emulators.** Connect a physical device.
-
-```bash
-# Android
-flutter run
-
-# iOS (requires Xcode + Apple Developer account)
 flutter run
 ```
 
 ---
 
-## How It Works
+## How Face → Neck Mapping Works
 
-### AR Session Initialization
-1. `ARView` widget starts the AR session via `ar_flutter_plugin`
-2. `PlaneDetectionConfig.horizontalAndVertical` activates plane scanning
-3. Detected planes are shown as semi-transparent meshes
-
-### Tap to Place Flow
 ```
-User Tap
-  └─► ARHitTest against detected planes
-        └─► ARPlaneAnchor created at world position
-              └─► ARNode (GLB model) attached to anchor
-                    └─► Object appears in real world
+Face bounding box (from ML Kit)
+        ┌─────────────────────┐  ← top
+        │                     │
+        │    face region      │  faceHeight
+        │                     │
+        └─────────────────────┘  ← bottom (faceRect.bottom)
+                  │
+                  ▼  + 5% faceHeight (small gap)
+        ┌─────────────────────────────┐  ← necklace top
+        │   necklace overlay (1.35×)  │  height = 0.55 × necklaceWidth
+        └─────────────────────────────┘  ← necklace bottom
 ```
 
-### Model Loading
-Models load from GitHub raw content URLs (GLB format, KhronosGroup samples). To use local models:
-1. Add `.glb` to `assets/models/`
-2. Reference in `pubspec.yaml` assets
-3. Use `NodeType.localGLTF2` in `ARNode`
+**Scaling**: `necklaceWidth = faceWidth × 1.35`  
+This ensures the necklace always appears proportional, whether the user is close to or far from the camera.
 
 ---
 
-## Extending the App
+## Packages Used
 
-### Add a new 3D model
-In `lib/utils/ar_helpers.dart`, add to `_modelUris`:
-```dart
-'MyModel': 'https://your-url/model.glb',
-```
-And to `modelScales`:
-```dart
-'MyModel': 0.15,
-```
-
-### Change object color / material
-GLB models include their own materials. To tint, modify the node's transform or use a custom shader.
-
-### Add animation
-The `ar_flutter_plugin` supports basic node transform updates. For animated GLB files (with embedded animations), load a GLB that contains animation tracks — the plugin will play them automatically.
-
----
-
-## Troubleshooting
-
-| Issue | Solution |
+| Package | Purpose |
 |---|---|
-| "ARCore not installed" | Open Play Store → search ARCore → install |
-| Black camera screen | Check camera permission in device Settings |
-| Planes not detected | Move camera slowly over a well-lit flat surface |
-| Model not loading | Check internet connection; models load from URLs |
-| Build fails on Android | Ensure `minSdkVersion` is `24` in `app/build.gradle` |
-| iOS build fails | Run `pod install` in the `ios/` directory |
+| `camera` | Live camera stream & preview |
+| `google_mlkit_face_detection` | Face bounding box + landmarks |
+| `permission_handler` | Runtime camera permissions |
 
 ---
 
-## Dependencies
+## Customization Tips
 
-| Package | Version | Purpose |
-|---|---|---|
-| `ar_flutter_plugin` | ^0.7.3 | ARCore / ARKit integration |
-| `permission_handler` | ^11.3.0 | Camera permission request |
-| `vector_math` | ^2.1.4 | 3D vector/matrix math |
-
----
-
-## License
-
-MIT License — see LICENSE for details.
-3D models © KhronosGroup under Creative Commons license.
+- **Different necklace designs**: Modify `_drawVectorNecklace()` in `face_overlay_painter.dart`
+- **PNG necklace**: Load via `rootBundle` and pass as `necklaceImage` to the painter
+- **Adjust neck offset**: Change the `0.05` multiplier in `_drawNecklace()`
+- **Necklace scale**: Change `1.35` (width multiplier) and `0.55` (height ratio)
+- **Performance**: Switch `FaceDetectorMode.fast` → `FaceDetectorMode.accurate` for better tracking

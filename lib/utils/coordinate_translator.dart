@@ -1,5 +1,6 @@
 import 'dart:math' show Point;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Translates coordinates from the ML Kit image space to the Flutter screen space.
 ///

@@ -1,27 +1,27 @@
-name: ar_demo
-description: A Flutter AR Demo using ar_flutter_plugin_2 for 3D object placement.
+name: necklace_ar
+description: AR Necklace Try-On app using ML Kit Face Detection and camera overlay.
 publish_to: 'none'
+
 version: 1.0.0+1
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
-  flutter: ">=3.10.0"
 
 dependencies:
   flutter:
     sdk: flutter
 
-  # AR plugin — community-maintained fork compatible with Flutter 3.x / Android 12+
-  ar_flutter_plugin_2: ^0.0.3
+  # Camera live preview
+  camera: ^0.10.5+9
 
-  # Permission handling (compatible with ar_flutter_plugin_2)
-  permission_handler: ^11.3.0
+  # Google ML Kit Face Detection
+  google_mlkit_face_detection: ^0.11.0
 
-  # Vector math for 3D transformations
-  vector_math: ^2.1.4
+  # Permissions
+  permission_handler: ^11.3.1
 
-  # UI utilities
   cupertino_icons: ^1.0.6
+  ar_flutter_plugin_2: ^0.0.3
 
 dev_dependencies:
   flutter_test:
@@ -32,4 +32,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/models/
+    - assets/images/
+
+  # ↑ Add your necklace PNG at: assets/images/necklace.png
+  #   (transparent background recommended)
